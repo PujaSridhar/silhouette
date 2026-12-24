@@ -180,6 +180,7 @@ def _facts(outfit: Outfit, f: Features, ctx: Context) -> dict[str, Any]:
         formality_ceiling=ctx.formality_ceiling,
         clo_min=ctx.clo_min,
         clo_max=ctx.clo_max,
+        max_heel_cm=ctx.max_heel_cm,
         top_name=outfit.top.name if outfit.top else "",
         bottom_name=outfit.bottom.name if outfit.bottom else "",
         dress_name=outfit.dress.name if outfit.dress else "",

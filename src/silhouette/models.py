@@ -92,6 +92,9 @@ class Context:
     formality_ceiling: float
     clo_min: float
     clo_max: float
+    # Tallest heel the context allows, in cm. None means no limit, which is
+    # what a context exported from the app before this field existed gets.
+    max_heel_cm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -240,6 +243,8 @@ def load_style_cv(path: str | Path) -> StyleCV:
             formality_ceiling=float(c["formality_ceiling"]),
             clo_min=float(c["clo_min"]),
             clo_max=float(c["clo_max"]),
+            max_heel_cm=(None if c.get("max_heel_cm") is None
+                         else float(c["max_heel_cm"])),
         )
         for c in raw["contexts"]
     }
