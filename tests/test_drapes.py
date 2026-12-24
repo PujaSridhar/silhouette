@@ -135,31 +135,40 @@ def test_the_set_counts_for_more_when_the_occasion_is_dressier(verdict_for, W, D
     assert credit("wedding_function") == pytest.approx(0.40)
 
 
-def test_dupatta_without_its_set(fired_ids, W, D):
-    o = Outfit(top=W["top_tee_blk"], bottom=W["bot_jean_straight_indigo"],
-               shoe=W["shoe_sneaker_white"], drape=D["drape_dupatta_mustard"])
-    ids = fired_ids(o, "campus")
-    assert "dupatta_without_its_set" in ids
-    assert "dupatta_completes_the_set" not in ids
+def test_dupatta_only_with_its_set(violated_ids, verdict_for, W, D):
+    dup = D["drape_dupatta_mustard"]
+    tee = Outfit(top=W["top_tee_blk"], bottom=W["bot_jean_straight_indigo"],
+                 shoe=W["shoe_sneaker_white"], drape=dup)
+    assert "dupatta_only_with_its_set" in violated_ids(tee, "campus")
+    _f, v = verdict_for(tee, "campus")
+    assert "Mustard chanderi dupatta" in dict((r.id, m) for r, m in v.violations)["dupatta_only_with_its_set"]
     # a salwar is half a salwar kameez; without the kurta it is not the set
     cami = Outfit(top=W["top_cami_silk_blk"], bottom=W["bot_salwar_white"],
-                  shoe=W["shoe_heel_blk_block"], drape=D["drape_dupatta_mustard"])
-    assert "dupatta_without_its_set" in fired_ids(cami, "dinner")
+                  shoe=W["shoe_heel_blk_block"], drape=dup)
+    assert "dupatta_only_with_its_set" in violated_ids(cami, "dinner")
+    kurta = Outfit(top=W["top_kurta_indigo"], bottom=W["bot_jean_straight_indigo"],
+                   shoe=W["shoe_sneaker_white"], drape=dup)
+    anarkali = Outfit(dress=W["dress_anarkali_maroon"], shoe=W["shoe_heel_blk_block"], drape=dup)
+    assert "dupatta_only_with_its_set" not in violated_ids(kurta, "campus")
+    assert "dupatta_only_with_its_set" not in violated_ids(anarkali, "wedding_function")
+    # stoles go over anything
+    stole = dataclasses.replace(tee, drape=D["drape_stole_grey"])
+    assert "dupatta_only_with_its_set" not in violated_ids(stole, "campus")
 
 
-def test_the_two_dupatta_rules_split_every_dupatta_outfit(with_drapes, cv, rules):
-    """They share one condition, negated. Exactly one fires on every outfit
-    carrying a dupatta, and neither fires on a stole or on no drape at all."""
+def test_every_dupatta_outfit_earns_the_set_credit_or_is_rejected(with_drapes, cv, rules):
+    """dupatta_completes_the_set and dupatta_only_with_its_set share one
+    condition, negated. Exactly one applies to every outfit carrying a
+    dupatta, and neither to a stole or to no drape at all."""
     ctx = cv.context("dinner")
-    pair = {"dupatta_completes_the_set", "dupatta_without_its_set"}
     for o in candidates(with_drapes, cv.frame):
-        if o.dress is not None and o.dress.subcategory == "saree":
-            continue  # rejected outright, see below; the soft rules still run
-        fired = {fr.rule.id for fr in score(o, cv, ctx, rules).verdict.fired} & pair
+        v = score(o, cv, ctx, rules).verdict
+        credit = any(fr.rule.id == "dupatta_completes_the_set" for fr in v.fired)
+        rejected = any(r.id == "dupatta_only_with_its_set" for r, _ in v.violations)
         if o.drape is not None and o.drape.subcategory == "dupatta":
-            assert len(fired) == 1, o.label()
+            assert credit != rejected, o.label()
         else:
-            assert not fired, o.label()
+            assert not credit and not rejected, o.label()
 
 
 def test_a_stole_is_neutral(with_drapes, wardrobe, cv, rules, D):
@@ -244,11 +253,11 @@ def test_dupatta_tops_the_wedding_function_with_the_anarkali(with_drapes, cv, ru
     assert top.outfit.drape is not None and top.outfit.drape.subcategory == "dupatta"
 
 
-def test_no_dupatta_over_western_basics_in_casual_suggestions(with_drapes, cv, rules):
-    for name in ("weekend", "campus"):
-        for s in best(with_drapes, cv, cv.context(name), rules, top_n=5):
+def test_no_dupatta_is_suggested_without_its_set(with_drapes, cv, rules):
+    for name in cv.contexts:
+        for s in best(with_drapes, cv, cv.context(name), rules, top_n=10, max_per_anchor=None):
             if s.outfit.drape is not None and s.outfit.drape.subcategory == "dupatta":
-                assert "dupatta_without_its_set" not in {fr.rule.id for fr in s.verdict.fired}
+                assert any(fr.rule.id == "dupatta_completes_the_set" for fr in s.verdict.fired)
 
 
 # ----------------------------------------------------------- labels / keys
