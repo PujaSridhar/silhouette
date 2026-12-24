@@ -107,9 +107,10 @@ rules:
   # the body they do not, and the engine cannot tell which. A flat bonus for
   # any long drape also made a stole improve every outfit it was added to.
   #
-  # The two dupatta rules below share one condition, "the base is a set a
-  # dupatta belongs to", negated in the second. Change both together; a test
-  # checks they never fire on the same outfit and that one always does.
+  # dupatta_completes_the_set below and the hard rule dupatta_only_with_its_set
+  # share one condition, "the base is a set a dupatta belongs to", negated in
+  # the second. Change both together; a test checks that every dupatta outfit
+  # either earns the credit or is rejected, never both.
 
   - id: dupatta_completes_the_set
     kind: soft
@@ -126,21 +127,6 @@ rules:
     explain: >
       The {drape_name} finishes the set it was made for, and it counts for
       more the dressier the occasion.
-
-  - id: dupatta_without_its_set
-    kind: soft
-    weight: 0.50
-    note: >
-      Soft, not a veto: a dupatta over a white shirt and jeans is a real
-      fusion look. But it is a deliberate one, so the engine should not
-      reach for it unprompted. Stoles and shawls are not covered here; they
-      go over anything.
-    when: "drape.subcategory == 'dupatta' and not (top.subcategory == 'kurta' or bottom.subcategory in ('lehenga', 'sharara', 'gharara') or dress.subcategory in ('anarkali', 'lehenga'))"
-    score: "-1.0"
-    explain: >
-      The {drape_name} is cut to finish a kurta, a lehenga or an anarkali.
-      Over these pieces it reads as an extra layer rather than part of the
-      outfit, which can work as fusion but is a choice to make on purpose.
 
   # ------------------------------------------------------------------- balance
 
@@ -277,6 +263,42 @@ rules:
     reject: >
       The {dress_name} is already complete on its own, so the {drape_name}
       would be a second layer it is never worn with.
+
+  # The three below come from the wearer's first 20 expert labels, where every
+  # outfit breaking them was rated 1 or 2 ("why dupatta for a weekend",
+  # "salwar pant with a turtleneck top").
+
+  - id: dupatta_only_with_its_set
+    kind: hard
+    note: >
+      Was a soft penalty (dupatta_without_its_set) on the theory that a
+      dupatta over western basics is a deliberate fusion look. The wearer's
+      labels say she does not wear it. Stoles and shawls are not covered;
+      they go over anything. Shares its condition with
+      dupatta_completes_the_set, negated.
+    forbid: "drape.subcategory == 'dupatta' and not (top.subcategory == 'kurta' or bottom.subcategory in ('lehenga', 'sharara', 'gharara') or dress.subcategory in ('anarkali', 'lehenga'))"
+    reject: >
+      The {drape_name} is cut to finish a kurta, a lehenga or an anarkali,
+      and this outfit has none of them.
+
+  - id: salwar_only_with_a_kurta
+    kind: hard
+    note: >
+      A salwar is half of a salwar kameez; the kurta is the other half.
+    forbid: "bottom.subcategory == 'salwar' and top.subcategory != 'kurta'"
+    reject: >
+      The {bottom_name} is half of a salwar kameez and is worn under a kurta,
+      which the {top_name} is not.
+
+  - id: nothing_over_a_hanbok
+    kind: hard
+    note: >
+      The jeogori is the hanbok's own top layer. A coat or jacket over it
+      hides the part that makes it a hanbok.
+    forbid: "outer and dress.subcategory == 'hanbok'"
+    reject: >
+      The {dress_name} is complete as it is; the {outer_name} would cover
+      its jeogori.
 
   - id: everything_must_be_available
     kind: hard

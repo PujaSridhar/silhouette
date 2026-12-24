@@ -219,6 +219,53 @@ def test_unavailable_garment_is_rejected(violated_ids, W):
     assert "everything_must_be_available" in violated_ids(o, "campus")
 
 
+def test_salwar_only_with_a_kurta(violated_ids, verdict_for, W):
+    tee = Outfit(top=W["top_tee_blk"], bottom=W["bot_salwar_white"], shoe=W["shoe_sandal_tan_flat"])
+    assert "salwar_only_with_a_kurta" in violated_ids(tee, "campus")
+    _f, v = verdict_for(tee, "campus")
+    msg = dict((r.id, m) for r, m in v.violations)["salwar_only_with_a_kurta"]
+    assert "White salwar" in msg and "Black fitted crew tee" in msg
+    kurta = dataclasses.replace(tee, top=W["top_kurta_indigo"])
+    assert "salwar_only_with_a_kurta" not in violated_ids(kurta, "campus")
+    # only the salwar is bound to a kurta; other bottoms are not
+    jeans = dataclasses.replace(tee, bottom=W["bot_jean_straight_indigo"])
+    assert "salwar_only_with_a_kurta" not in violated_ids(jeans, "campus")
+
+
+def test_nothing_over_a_hanbok(violated_ids, verdict_for, W):
+    hanbok = dataclasses.replace(W["dress_anarkali_maroon"], id="dress_hanbok_test",
+                                 name="Test hanbok", subcategory="hanbok")
+    coat = Outfit(dress=hanbok, outer=W["out_duster_camel"], shoe=W["shoe_heel_blk_block"])
+    assert "nothing_over_a_hanbok" in violated_ids(coat, "wedding_function")
+    _f, v = verdict_for(coat, "wedding_function")
+    msg = dict((r.id, m) for r, m in v.violations)["nothing_over_a_hanbok"]
+    assert "Test hanbok" in msg and "Camel long duster" in msg
+    bare = dataclasses.replace(coat, outer=None)
+    assert "nothing_over_a_hanbok" not in violated_ids(bare, "wedding_function")
+    # other dresses still take an outer layer
+    anarkali = dataclasses.replace(coat, dress=W["dress_anarkali_maroon"])
+    assert "nothing_over_a_hanbok" not in violated_ids(anarkali, "wedding_function")
+
+
+@pytest.mark.parametrize("context", ["weekend", "campus", "office", "dinner", "wedding_function"])
+def test_real_closet_suggestions_keep_the_set_rules(cv, rules, context):
+    """The three rules came from the wearer's first labels on her real closet."""
+    from silhouette.models import load_wardrobe
+    from silhouette.solver import best
+
+    real = load_wardrobe(ROOT / "data" / "wardrobe_real.csv")
+    for p in best(real, cv, cv.context(context), rules, top_n=30, max_per_anchor=None):
+        o = p.outfit
+        if o.drape is not None and o.drape.subcategory == "dupatta":
+            assert o.top is not None and o.top.subcategory == "kurta" or \
+                o.bottom is not None and o.bottom.subcategory in ("lehenga", "sharara", "gharara") or \
+                o.dress is not None and o.dress.subcategory in ("anarkali", "lehenga"), o.label()
+        if o.bottom is not None and o.bottom.subcategory == "salwar":
+            assert o.top is not None and o.top.subcategory == "kurta", o.label()
+        if o.dress is not None and o.dress.subcategory == "hanbok":
+            assert o.outer is None, o.label()
+
+
 def test_warmth_band_rejects_too_much_insulation(violated_ids, W):
     o = Outfit(top=W["top_hoodie_oversized_grey"], bottom=W["bot_jean_straight_indigo"],
                outer=W["out_duster_camel"], shoe=W["shoe_sneaker_white"])
