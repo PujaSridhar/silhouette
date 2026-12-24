@@ -270,11 +270,13 @@ rules:
     kind: hard
     note: >
       A saree is already a drape, and its pallu is the part a dupatta would
-      be. A second one on top is not an outfit anyone wears.
-    forbid: "drape and (dress.subcategory == 'saree' or dress.fit == 'draped')"
+      be. A second one on top is not an outfit anyone wears. A hanbok is
+      likewise complete as it is: the jeogori and its goreum ribbon finish
+      the top, and nothing is worn draped over them.
+    forbid: "drape and (dress.subcategory in ('saree', 'hanbok') or dress.fit == 'draped')"
     reject: >
-      The {dress_name} is already draped, so the {drape_name} would be a
-      second pallu over the first.
+      The {dress_name} is already complete on its own, so the {drape_name}
+      would be a second layer it is never worn with.
 
   - id: everything_must_be_available
     kind: hard

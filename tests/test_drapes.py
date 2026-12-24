@@ -186,6 +186,34 @@ def test_one_drape_at_a_time(violated_ids, W, D):
         dataclasses.replace(saree, drape=None), "wedding_function")
 
 
+def test_no_drape_over_a_hanbok(verdict_for, W, D):
+    """A hanbok is complete as it is. Its fit is not 'draped', so it is
+    caught by subcategory, the way a saree is."""
+    hanbok = dataclasses.replace(W["dress_anarkali_maroon"], id="dress_hanbok_test",
+                                 name="Test hanbok", subcategory="hanbok")
+    for drape in ("drape_dupatta_mustard", "drape_stole_grey"):
+        o = Outfit(dress=hanbok, shoe=W["shoe_heel_blk_block"], drape=D[drape])
+        _f, v = verdict_for(o, "wedding_function")
+        msgs = {r.id: m for r, m in v.violations}
+        assert "one_drape_at_a_time" in msgs
+        assert "Test hanbok" in msgs["one_drape_at_a_time"]
+    bare = Outfit(dress=hanbok, shoe=W["shoe_heel_blk_block"])
+    _f, v = verdict_for(bare, "wedding_function")
+    assert "one_drape_at_a_time" not in {r.id for r, _ in v.violations}
+
+
+def test_real_closet_hanbok_is_never_suggested_with_a_drape(cv, rules):
+    real = load_wardrobe(ROOT / "data" / "wardrobe_real.csv")
+    ids = {g.id for g in real}
+    assert "dress_hanbok_red_navy" in ids
+    assert not ids & {"bot_lehenga_maroon", "out_jacket_crop_navy"}
+    assert any(g.category == "drape" for g in real)
+    for ctx in cv.contexts.values():
+        for p in best(real, cv, ctx, rules, top_n=50, max_per_anchor=None):
+            if p.outfit.dress is not None and p.outfit.dress.subcategory == "hanbok":
+                assert p.outfit.drape is None
+
+
 def test_drape_rule_messages_name_the_drape(verdict_for, W, D):
     o = Outfit(dress=W["dress_anarkali_maroon"], shoe=W["shoe_heel_blk_block"],
                drape=D["drape_dupatta_mustard"])

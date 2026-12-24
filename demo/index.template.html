@@ -454,7 +454,8 @@ const COND = {
     forbid: (o,f,fr,c) => f.min_formality < c.formality_floor },
   one_drape_at_a_time: {
     forbid: (o) => !!o.drape && !!o.dress
-      && (o.dress.subcategory === "saree" || o.dress.fit === "draped") },
+      && (o.dress.subcategory === "saree" || o.dress.subcategory === "hanbok"
+        || o.dress.fit === "draped") },
   everything_must_be_available: {
     forbid: (o) => items(o).some(g => g.availability !== "clean") },
   within_context_warmth_band: {

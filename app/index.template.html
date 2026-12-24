@@ -402,7 +402,7 @@ const COND={
    score:(o,f,fr,c)=>-norm(f.max_formality-c.formality_ceiling,0,0.35)},
  meets_context_formality_floor:{forbid:(o,f,fr,c)=>f.min_formality<c.formality_floor},
  one_drape_at_a_time:{forbid:o=>!!o.drape&&!!o.dress
-   &&(o.dress.subcategory==="saree"||o.dress.fit==="draped")},
+   &&(o.dress.subcategory==="saree"||o.dress.subcategory==="hanbok"||o.dress.fit==="draped")},
  everything_must_be_available:{forbid:o=>itemsOf(o).some(g=>(g.availability||"clean")!=="clean")},
  within_context_warmth_band:{forbid:(o,f,fr,c)=>f.total_clo<c.clo_min||f.total_clo>c.clo_max},
  within_context_heel_limit:{forbid:(o,f,fr,c)=>c.max_heel_cm!=null&&f.heel_cm>c.max_heel_cm},
