@@ -25,20 +25,28 @@ DIMENSIONS = ("proportion", "balance", "formality", "colour", "cohesion")
 
 @dataclass(frozen=True)
 class Ratings:
-    proportion: int
-    balance: int
-    formality: int
-    colour: int
-    cohesion: int
+    """The five rubric dimensions, 1-5 each.
+
+    A single dimension may be None: scored, but not against the rubric, so it
+    must not be read as a rating. Absent means absent, as for `ratings` as a
+    whole on `Label`.
+    """
+
+    proportion: int | None
+    balance: int | None
+    formality: int | None
+    colour: int | None
+    cohesion: int | None
 
     def __post_init__(self) -> None:
         for d in DIMENSIONS:
             v = getattr(self, d)
-            if not (1 <= int(v) <= 5):
-                raise ValueError(f"{d} must be 1-5, got {v!r}")
+            if v is not None and not (1 <= int(v) <= 5):
+                raise ValueError(f"{d} must be 1-5 or None, got {v!r}")
 
-    def as_vector(self) -> list[int]:
-        return [int(getattr(self, d)) for d in DIMENSIONS]
+    def as_vector(self) -> list[int | None]:
+        return [None if getattr(self, d) is None else int(getattr(self, d))
+                for d in DIMENSIONS]
 
 
 @dataclass(frozen=True)
@@ -96,7 +104,8 @@ def label_from_dict(d: dict) -> Label:
         id=d["id"],
         outfit=d["outfit"],
         context=d["context"],
-        ratings=Ratings(**{k: int(r[k]) for k in DIMENSIONS}) if r else None,
+        ratings=Ratings(**{k: None if r.get(k) is None else int(r[k])
+                           for k in DIMENSIONS}) if r else None,
         overall=int(d["overall"]),
         would_wear=bool(d["would_wear"]),
         labeller=d.get("labeller", "unknown"),
