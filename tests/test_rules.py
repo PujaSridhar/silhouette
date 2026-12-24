@@ -16,6 +16,8 @@ import pytest
 
 from silhouette.models import Outfit
 
+from conftest import ROOT
+
 # --------------------------------------------------------------- proportion
 
 
@@ -221,6 +223,73 @@ def test_warmth_band_rejects_too_much_insulation(violated_ids, W):
     o = Outfit(top=W["top_hoodie_oversized_grey"], bottom=W["bot_jean_straight_indigo"],
                outer=W["out_duster_camel"], shoe=W["shoe_sneaker_white"])
     assert "within_context_warmth_band" in violated_ids(o, "weekend")
+
+
+def test_heel_limit_rejects_a_heel_taller_than_the_context_allows(violated_ids, cv, W):
+    o = Outfit(top=W["top_blouse_struct_cream"], bottom=W["bot_pleat_charcoal"],
+               shoe=W["shoe_heel_blk_block"])
+    assert W["shoe_heel_blk_block"].heel_cm > cv.context("weekend").max_heel_cm
+    assert "within_context_heel_limit" in violated_ids(o, "weekend")
+
+
+def test_heel_limit_allows_a_heel_exactly_at_the_limit(violated_ids, cv, W):
+    limit = cv.context("office").max_heel_cm
+    at = dataclasses.replace(W["shoe_heel_blk_block"], heel_cm=limit)
+    over = dataclasses.replace(W["shoe_heel_blk_block"], heel_cm=limit + 0.5)
+    top, bottom = W["top_blouse_struct_cream"], W["bot_pleat_charcoal"]
+    assert "within_context_heel_limit" not in violated_ids(Outfit(top=top, bottom=bottom, shoe=at), "office")
+    assert "within_context_heel_limit" in violated_ids(Outfit(top=top, bottom=bottom, shoe=over), "office")
+
+
+def test_heel_limit_rejection_names_the_shoe_and_the_limit(verdict_for, W):
+    o = Outfit(top=W["top_tee_blk"], bottom=W["bot_wide_blk"], shoe=W["shoe_heel_blk_block"])
+    _f, v = verdict_for(o, "campus")
+    msg = dict((r.id, m) for r, m in v.violations)["within_context_heel_limit"]
+    assert "Black block heel" in msg and "7 cm" in msg and "5 cm" in msg
+
+
+def test_heel_limit_does_nothing_when_the_context_sets_none(cv, rules, W):
+    """A context imported from an older app export has no max_heel_cm."""
+    from silhouette.geometry import compute
+    from silhouette.rules import evaluate
+
+    o = Outfit(top=W["top_tee_blk"], bottom=W["bot_wide_blk"], shoe=W["shoe_heel_blk_block"])
+    unlimited = dataclasses.replace(cv.context("weekend"), max_heel_cm=None)
+    v = evaluate(o, compute(o, cv.frame, cv.height_cm), cv, unlimited, rules)
+    assert "within_context_heel_limit" not in {r.id for r, _ in v.violations}
+
+
+def test_heel_limit_is_optional_in_style_cv(tmp_path):
+    import yaml
+
+    from silhouette.models import load_style_cv
+
+    raw = yaml.safe_load((ROOT / "data" / "style_cv.yaml").read_text())
+    for c in raw["contexts"]:
+        c.pop("max_heel_cm", None)
+    p = tmp_path / "cv.yaml"
+    p.write_text(yaml.safe_dump(raw))
+    assert all(c.max_heel_cm is None for c in load_style_cv(p).contexts.values())
+
+
+def test_style_cv_heel_limits(cv):
+    assert {n: c.max_heel_cm for n, c in cv.contexts.items()} == {
+        "weekend": 5, "campus": 5, "office": 8, "dinner": 9, "wedding_function": 9,
+    }
+
+
+@pytest.mark.parametrize("context", ["weekend", "campus", "office", "dinner", "wedding_function"])
+def test_real_closet_serves_every_context_within_its_heel_limit(cv, rules, context):
+    """The real closet was the reason for the limit: before it, the 8 cm pump
+    topped campus. Every context still has outfits, and none breaks the limit."""
+    from silhouette.models import load_wardrobe
+    from silhouette.solver import best
+
+    real = load_wardrobe(ROOT / "data" / "wardrobe_real.csv")
+    ctx = cv.context(context)
+    picks = best(real, cv, ctx, rules, top_n=3)
+    assert len(picks) == 3
+    assert all(p.outfit.shoe is None or p.outfit.shoe.heel_cm <= ctx.max_heel_cm for p in picks)
 
 
 def test_goal_gating_silences_irrelevant_rules(cv, rules, W):

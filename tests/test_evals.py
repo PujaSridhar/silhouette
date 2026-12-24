@@ -255,7 +255,17 @@ def test_fitting_recovers_the_synthetic_rater(tmp_path, wardrobe, cv, rules):
     total onto 1-5 by a linear rescaling, so every weight is identified only up
     to a common factor. What must hold is the *relative* movement of the two
     overridden rules against their own priors.
+
+    The contexts' heel limits are lifted here. wardrobe.csv's only shoe tall
+    enough to fire the heel rule is the 7 cm block heel, and the limits keep
+    it out of weekend and campus, which leaves a third fewer heel cases in the
+    sample (144 -> 94) and too little signal to recover a weight from. This
+    test is about the harness, not the context rules.
     """
+    import dataclasses
+
+    cv = dataclasses.replace(cv, contexts={
+        n: dataclasses.replace(c, max_heel_cm=None) for n, c in cv.contexts.items()})
     st = LabelStore(tmp_path / "l.jsonl")
     tasks = next_batch(wardrobe, cv, rules, st, n=180)
     labels = make_labels(tasks, rules, noise=0.35, seed=7)

@@ -405,6 +405,7 @@ const COND={
    &&(o.dress.subcategory==="saree"||o.dress.fit==="draped")},
  everything_must_be_available:{forbid:o=>itemsOf(o).some(g=>(g.availability||"clean")!=="clean")},
  within_context_warmth_band:{forbid:(o,f,fr,c)=>f.total_clo<c.clo_min||f.total_clo>c.clo_max},
+ within_context_heel_limit:{forbid:(o,f,fr,c)=>c.max_heel_cm!=null&&f.heel_cm>c.max_heel_cm},
 };
 const FMT={pct0:v=>(v*100).toFixed(0)+"%",f0:v=>v.toFixed(0),f2:v=>v.toFixed(2),
   f3:v=>v.toFixed(3),s3:v=>(v>=0?"+":"")+v.toFixed(3)};
@@ -421,7 +422,7 @@ function factsFor(o,f,c){
   const nm=g=>g?g.name:"";
   return Object.assign({},f,{ctx_name:c.label||c.name,
     formality_floor:c.formality_floor,formality_ceiling:c.formality_ceiling,
-    clo_min:c.clo_min,clo_max:c.clo_max,
+    clo_min:c.clo_min,clo_max:c.clo_max,max_heel_cm:c.max_heel_cm,
     top_name:nm(o.top),bottom_name:nm(o.bottom),dress_name:nm(o.dress),
     outer_name:nm(o.outer),shoe_name:nm(o.shoe),drape_name:nm(o.drape),
     dirty:itemsOf(o).filter(g=>(g.availability||"clean")!=="clean").map(g=>g.name).join(", ")});
@@ -577,11 +578,11 @@ const COLOURS=[
  ["Mustard","#B8893A"],["Teal","#176B6B"],["Plum","#5B3A5E"],["Lilac","#A596B8"],
 ];
 const CONTEXTS=[
- {name:"everyday",label:"Everyday",formality_floor:0.15,formality_ceiling:0.52,clo_min:0.15,clo_max:0.80},
- {name:"out",label:"Casual out",formality_floor:0.25,formality_ceiling:0.60,clo_min:0.15,clo_max:0.90},
- {name:"work",label:"Work",formality_floor:0.50,formality_ceiling:0.85,clo_min:0.30,clo_max:1.30},
- {name:"evening",label:"Evening",formality_floor:0.45,formality_ceiling:0.80,clo_min:0.15,clo_max:1.00},
- {name:"occasion",label:"Occasion",formality_floor:0.68,formality_ceiling:1.00,clo_min:0.15,clo_max:1.10},
+ {name:"everyday",label:"Everyday",formality_floor:0.15,formality_ceiling:0.52,clo_min:0.15,clo_max:0.80,max_heel_cm:5},
+ {name:"out",label:"Casual out",formality_floor:0.25,formality_ceiling:0.60,clo_min:0.15,clo_max:0.90,max_heel_cm:5},
+ {name:"work",label:"Work",formality_floor:0.50,formality_ceiling:0.85,clo_min:0.30,clo_max:1.30,max_heel_cm:8},
+ {name:"evening",label:"Evening",formality_floor:0.45,formality_ceiling:0.80,clo_min:0.15,clo_max:1.00,max_heel_cm:9},
+ {name:"occasion",label:"Occasion",formality_floor:0.68,formality_ceiling:1.00,clo_min:0.15,clo_max:1.10,max_heel_cm:9},
 ];
 const CTXBY=Object.fromEntries(CONTEXTS.map(c=>[c.name,c]));
 const DEFAULT_FRAME={landmarks:{crown:0,chin:0.13,shoulder:0.185,bust:0.27,waist:0.39,
@@ -1403,7 +1404,8 @@ function buildExport(){
     styleCV:{name:c.name,heightCm:c.frame.heightCm,landmarks:c.frame.landmarks,
       widths:c.frame.widths,goals:c.goals,
       contexts:CONTEXTS.map(x=>({name:x.name,formality_floor:x.formality_floor,
-        formality_ceiling:x.formality_ceiling,clo_min:x.clo_min,clo_max:x.clo_max}))},
+        formality_ceiling:x.formality_ceiling,clo_min:x.clo_min,clo_max:x.clo_max,
+        max_heel_cm:x.max_heel_cm}))},
     garments:wardrobe(),labels:LABELS(),cantJudge:MARKS()},null,1);
 }
 

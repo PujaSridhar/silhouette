@@ -459,6 +459,8 @@ const COND = {
     forbid: (o) => items(o).some(g => g.availability !== "clean") },
   within_context_warmth_band: {
     forbid: (o,f,fr,c) => f.total_clo < c.clo_min || f.total_clo > c.clo_max },
+  within_context_heel_limit: {
+    forbid: (o,f,fr,c) => c.max_heel_cm != null && f.heel_cm > c.max_heel_cm },
 };
 
 const FMT = {
@@ -478,6 +480,7 @@ function factsFor(o, f, c){
   return Object.assign({}, f, {
     ctx_name: c.name, formality_floor: c.formality_floor,
     formality_ceiling: c.formality_ceiling, clo_min: c.clo_min, clo_max: c.clo_max,
+    max_heel_cm: c.max_heel_cm,
     top_name: nm(o.top), bottom_name: nm(o.bottom), dress_name: nm(o.dress),
     outer_name: nm(o.outer), shoe_name: nm(o.shoe), drape_name: nm(o.drape),
     dirty: items(o).filter(g => g.availability !== "clean").map(g => g.name).join(", "),

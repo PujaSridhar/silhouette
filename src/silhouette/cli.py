@@ -74,7 +74,8 @@ def cmd_outfit(args) -> int:
     picks = best(wardrobe, cv, ctx, rules, top_n=args.top)
     print(f"\n{cv.owner} / {ctx.name} / goals: {', '.join(cv.goals)}")
     print(f"formality {ctx.formality_floor:.2f}-{ctx.formality_ceiling:.2f}   "
-          f"insulation {ctx.clo_min:.2f}-{ctx.clo_max:.2f} clo")
+          f"insulation {ctx.clo_min:.2f}-{ctx.clo_max:.2f} clo"
+          + (f"   heel <= {ctx.max_heel_cm:g} cm" if ctx.max_heel_cm is not None else ""))
     print(RULE)
     if not picks:
         print("No feasible outfit for this context. Try `critique` on a near miss.")

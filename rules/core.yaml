@@ -287,3 +287,14 @@ rules:
     reject: >
       Total insulation {total_clo:.2f} clo is outside the {ctx_name} range
       {clo_min:.2f}-{clo_max:.2f}.
+
+  - id: within_context_heel_limit
+    kind: hard
+    note: >
+      heel_extends_the_leg_line rewards height up to 9 cm, and lift grows
+      with the heel, so without a ceiling the tallest shoe wins everywhere.
+      Each context says how tall a heel it can carry; no limit if unset.
+    forbid: "ctx.max_heel_cm is not None and f.heel_cm > ctx.max_heel_cm"
+    reject: >
+      The {shoe_name} has a {heel_cm:.0f} cm heel and {ctx_name} allows at
+      most {max_heel_cm:.0f} cm.
