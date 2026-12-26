@@ -24,6 +24,25 @@ def test_ratings_reject_out_of_range():
         Ratings(proportion=6, balance=3, formality=3, colour=3, cohesion=3)
     with pytest.raises(ValueError):
         Ratings(proportion=0, balance=3, formality=3, colour=3, cohesion=3)
+    with pytest.raises(ValueError):
+        Ratings(proportion=None, balance=3, formality=6, colour=3, cohesion=3)
+
+
+def test_a_single_dimension_can_be_absent_and_round_trips(tmp_path):
+    """A dimension scored against the wrong question is stored as None, so
+    nothing can read it as a rubric rating, and the rest of the label stays."""
+    from silhouette.evals.schema import label_from_dict
+
+    lab = _label(ratings=Ratings(proportion=2, balance=3, formality=None, colour=4, cohesion=5))
+    d = lab.to_dict()
+    assert d["ratings"]["formality"] is None
+    assert label_from_dict(d) == lab
+    st = LabelStore(tmp_path / "l.jsonl")
+    st.append(lab)
+    (back,) = st.all()
+    assert back.ratings.formality is None
+    assert back.ratings.as_vector() == [2, 3, None, 4, 5]
+    assert back.overall == lab.overall
 
 
 def _label(**kw):
